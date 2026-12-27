@@ -32,6 +32,7 @@ iree_cc_library(
     "ConvertConvFilterToChannelsLast.cpp"
     "ConvertConvToChannelsLast.cpp"
     "ConvertStridedInsertSliceToGeneric.cpp"
+    "DecomposeAttentionWithoutIntrinsics.cpp"
     "FoldAttentionWithTranspose.cpp"
     "GeneralizeLinalgMatMul.cpp"
     "Interpreter.cpp"
@@ -54,6 +55,7 @@ iree_cc_library(
     MLIRLinalgDialect
     MLIRLinalgTransforms
     MLIRLinalgUtils
+    MLIRMathDialect
     MLIRMemRefDialect
     MLIRPDLDialect
     MLIRPDLInterpDialect

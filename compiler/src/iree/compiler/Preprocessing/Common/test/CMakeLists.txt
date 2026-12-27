@@ -18,6 +18,7 @@ iree_lit_test_suite(
     "conv1x1_to_matmul.mlir"
     "conv_filter_to_channels_last.mlir"
     "conv_to_channels_last.mlir"
+    "decompose_attention_without_intrinsics.mlir"
     "convert_strided_insert_slice_to_generic.mlir"
     "fold_attention_with_transpose.mlir"
     "generalize_linalg_matmul.mlir"

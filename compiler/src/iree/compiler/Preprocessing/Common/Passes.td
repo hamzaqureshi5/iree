@@ -83,6 +83,37 @@ def ConvertStridedInsertSliceToGenericPass:
   let summary = "Converts strided insert_slice into zero-constant destinations to linalg.generic with index arithmetic.";
 }
 
+def DecomposeAttentionWithoutIntrinsicsPass :
+    Pass<"iree-preprocessing-decompose-attention-without-intrinsics", "ModuleOp"> {
+  let summary = "Decompose prefill attention into matmul + softmax + matmul on "
+                "GPU targets that lack matrix intrinsics for its operand types.";
+  let description = [{
+    For each `iree_linalg_ext.attention` op that executes on a single GPU
+    target with no MMA/WMMA intrinsic matching the query/key element types,
+    and whose static query length is at least `min-query-length`, replace the
+    op with its decomposition (QK^T contraction, softmax, PV contraction).
+
+    Without intrinsics the fused attention op is lowered with a heuristic
+    designed for memory-bound decode (one query row per workgroup). For
+    encoder / prefill attention the decomposed form lets the SIMT matmul and
+    reduction pipelines reuse K and V across query rows, which is
+    substantially faster. Decode-shaped attention is left fused.
+  }];
+  let dependentDialects = [
+    "mlir::arith::ArithDialect",
+    "mlir::linalg::LinalgDialect",
+    "mlir::math::MathDialect",
+    "mlir::tensor::TensorDialect",
+    "mlir::iree_compiler::IREE::GPU::IREEGPUDialect",
+  ];
+  let options = [
+    Option<"minQueryLength", "min-query-length", "int64_t", /*default=*/"16",
+           "Only decompose attention whose static query sequence length "
+           "(product of M dims) is at least this value. Dynamic lengths are "
+           "always decomposed.">,
+  ];
+}
+
 def FoldAttentionWithTransposePass :
     Pass<"iree-preprocessing-fold-attention-with-transpose", ""> {
   let summary = "Fold attention operation with transpose";
