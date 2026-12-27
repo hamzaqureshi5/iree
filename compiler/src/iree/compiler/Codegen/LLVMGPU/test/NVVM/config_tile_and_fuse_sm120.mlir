@@ -126,7 +126,7 @@ func.func @mixed_precision_matmul_36x151936x896_f32xbf16xf32(
 // CHECK-LABEL: func.func @mixed_precision_matmul_36x151936x896_f32xbf16xf32(
 //  CHECK-SAME:   #iree_codegen.translation_info<pipeline = #iree_gpu.pipeline<TileAndFuse> workgroup_size = [32, 8, 1] subgroup_size = 32
 //       CHECK:   linalg.generic {{.*}}lowering_config = #iree_gpu.lowering_config<{{[{]}}reduction = [0, 0, 32]
-//  CHECK-SAME:     thread = [1, 16, 0]
+//  CHECK-SAME:     thread = [4, 4, 0]
 //  CHECK-SAME:     workgroup = [32, 128, 1]
 
 // -----

@@ -436,7 +436,7 @@ func.func @not_vmt() {
 //       CHECK: func.func @not_vmt()
 //  CHECK-SAME:     translation_info = #[[$TRANSLATION]]
 //       CHECK:   linalg.generic
-//  CHECK-SAME:       lowering_config = #iree_gpu.lowering_config<{reduction = [0, 0, 64], thread = [1, 8, 0], workgroup = [64, 128, 1]}>
+//  CHECK-SAME:       lowering_config = #iree_gpu.lowering_config<{reduction = [0, 0, 64], thread = [4, 2, 0], workgroup = [64, 128, 1]}>
 
 // -----
 

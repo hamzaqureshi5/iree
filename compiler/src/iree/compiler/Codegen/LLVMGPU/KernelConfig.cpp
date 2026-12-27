@@ -1573,15 +1573,29 @@ static LogicalResult setContractConfig(IREE::GPU::TargetAttr target,
       std::fill(threadTileSizes.begin(),
                 threadTileSizes.begin() + numParallelLoops, 1);
 
+      // `workgroupSize` is in GPU (x, y, z) order: x is the fastest-varying
+      // thread dimension and is distributed along the innermost parallel loop
+      // (N), while y is distributed along M. Divide each workgroup tile by the
+      // thread count of the dimension it is actually distributed over. This
+      // yields a 2-D per-thread outer-product tile (e.g. 4x4 for a 32x128 tile
+      // on a 32x8 workgroup) instead of a 1xN strip, which gives every thread
+      // O(tM * tN) FMAs per O(tM + tN) loads in the K loop.
+      auto threadTile = [](int64_t tile, int64_t numThreads) {
+        return std::max<int64_t>(tile / numThreads, 1);
+      };
       threadTileSizes[numParallelLoops - 2] =
-          (tileX / workgroupSize[0]) < 1 ? 1 : (tileX / workgroupSize[0]);
+          threadTile(tileX, workgroupSize[1]);
       threadTileSizes[numParallelLoops - 1] =
-          (tileY / workgroupSize[1]) < 1 ? 1 : (tileY / workgroupSize[1]);
+          threadTile(tileY, workgroupSize[0]);
 
       SmallVector<int64_t> reductionTileSizes(
           numParallelLoops + numReductionLoops, 0);
       reductionTileSizes[numParallelLoops + numReductionLoops - 1] = tileK;
 
+      // Note: operands are intentionally not promoted to shared memory here.
+      // With the 2-D thread tile, promotion gives no measurable gain on
+      // transposed-B (nn.Linear-style) matmuls and is significantly slower
+      // when an elementwise consumer (e.g. bias + residual add) is fused.
       SmallVector<NamedAttribute, 3> attrs = {
           NamedAttribute("workgroup", b.getI64ArrayAttr(workgroupTileSizes)),
           NamedAttribute("thread", b.getI64ArrayAttr(threadTileSizes)),
@@ -1662,8 +1676,10 @@ static LogicalResult setContractConfig(IREE::GPU::TargetAttr target,
   if (isStaticSize) {
     // Special case for very small matrices.
     if (sizeM * sizeN <= target.getPreferredSubgroupSize()) {
+      // Whole matrix in a single workgroup, one output element per thread:
+      // tile M with the y threads and N with the x threads.
       return setMatmulConfig(
-          sizeN, sizeM, 4, {sizeM, sizeN, 1},
+          sizeM, sizeN, 4, {sizeN, sizeM, 1},
           target.getWgp().getSubgroupSizeChoices().asArrayRef(),
           softwarePipelineDepthSimt, GPUPipeline::TileAndFuse);
     }

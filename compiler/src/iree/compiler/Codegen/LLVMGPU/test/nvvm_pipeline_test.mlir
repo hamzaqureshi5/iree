@@ -55,13 +55,16 @@ func.func @dot_dispatch_0() attributes {hal.executable.target = #executable_targ
   return
 }
 
+// SIMT matmul: every thread computes a 4x4 outer-product tile, i.e. per K step
+// of 32 it loads 4 rows of A and 32 vector<4> slices of B for 512 FMAs, and
+// writes 4 x vector<4xf32> results.
 //      CHECK-LABEL: llvm.func @dot_dispatch_0
 //        CHECK-NOT:   llvm.store
 //            CHECK:   llvm.br
-//            CHECK:    llvm.load {{.*}} : !llvm.ptr<1> -> vector<32xf32>
-//   CHECK-COUNT-32:    llvm.load {{.*}} : !llvm.ptr<1> -> vector<16xf32>
+//    CHECK-COUNT-4:    llvm.load {{.*}} : !llvm.ptr<1> -> vector<32xf32>
+//   CHECK-COUNT-32:    llvm.load {{.*}} : !llvm.ptr<1> -> vector<4xf32>
 //   CHECK-COUNT-512:  llvm.call @__nv_fmaf({{.*}}) : (f32, f32, f32) -> f32
-//            CHECK:    llvm.store {{.*}} : vector<16xf32>, !llvm.ptr<1>
+//   CHECK-COUNT-4:    llvm.store {{.*}} : vector<4xf32>, !llvm.ptr<1>
 
 // -----
 
@@ -109,7 +112,7 @@ func.func @dot_dispatch_0() attributes {hal.executable.target = #executable_targ
 //   CHECK-LABEL: llvm.func @dot_dispatch_0
 //            CHECK:  llvm.br
 //   CHECK-COUNT-512:  llvm.call @__nv_fmaf({{.*}}) : (f32, f32, f32) -> f32
-//            CHECK:    llvm.store {{.*}} : vector<16xf32>, !llvm.ptr<1>
+//   CHECK-COUNT-4:    llvm.store {{.*}} : vector<4xf32>, !llvm.ptr<1>
 
 // -----
 
