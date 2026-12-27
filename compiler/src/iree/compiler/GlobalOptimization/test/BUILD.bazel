@@ -55,6 +55,7 @@ iree_lit_test_suite(
             "split_large_computed_tensors_pipeline.mlir",
             "split_large_constants.mlir",
             "split_large_constants_resource.mlir",
+            "transpose_constant_matmul_rhs.mlir",
             "strided_contraction_to_contraction.mlir",
             "transformation_pipeline.mlir",
             "transpose_and_decompose_concat.mlir",

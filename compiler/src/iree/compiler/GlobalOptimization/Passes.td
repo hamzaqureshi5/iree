@@ -366,6 +366,30 @@ def SimplifyPackUnpackPass : Pass<"iree-global-opt-simplify-pack-unpack", ""> {
   let summary = "Simplifies tensor pack and unpack ops.";
 }
 
+def TransposeConstantMatmulRHSPass :
+    Pass<"iree-global-opt-transpose-constant-matmul-rhs", "mlir::ModuleOp"> {
+  let summary = "Store constant matmul RHS operands as K x N on GPU targets "
+                "without matrix intrinsics.";
+  let description = [{
+    For each contraction whose RHS is a constant expression laid out with a K
+    dimension inner to an N dimension (e.g. an nn.Linear weight, N x K), and
+    that executes on a single GPU target with no MMA/WMMA intrinsic matching
+    its operand element types, insert a `linalg.transpose` of the RHS to
+    (batch..., K..., N...) and update the contraction's RHS indexing map.
+
+    The SIMT matmul pipeline reads the RHS along N, so an N-innermost RHS gives
+    contiguous loads. The transpose only consumes constant expressions and is
+    evaluated at compile time by expression hoisting / const-eval, so it adds
+    no runtime work. Must run after transpose propagation and before
+    expression hoisting.
+  }];
+  let dependentDialects = [
+    "mlir::linalg::LinalgDialect",
+    "mlir::tensor::TensorDialect",
+    "mlir::iree_compiler::IREE::GPU::IREEGPUDialect",
+  ];
+}
+
 def SplitLargeConstantsPass :
     Pass<"iree-global-opt-split-large-constants", "mlir::ModuleOp"> {
   let summary = "Splits constants larger than the max allocation size into shards.";

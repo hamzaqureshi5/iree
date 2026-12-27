@@ -44,6 +44,13 @@ static llvm::cl::opt<bool> clEnableTransposePropagation(
     llvm::cl::desc(
         "Enables propagation of transpose ops to improve fusion chances."),
     llvm::cl::init(true));
+static llvm::cl::opt<bool> clTransposeConstantMatmulRHS(
+    "iree-global-opt-enable-transpose-constant-matmul-rhs",
+    llvm::cl::desc(
+        "Store constant matmul RHS operands (e.g. nn.Linear weights) as K x N "
+        "on GPU targets without matrix intrinsics for the operand types. The "
+        "transpose is evaluated at compile time."),
+    llvm::cl::init(false));
 static llvm::cl::opt<bool> clEnableAttentionVTranspose(
     "iree-global-opt-enable-attention-v-transpose",
     llvm::cl::desc("Enables transposition of v operand of attention ops,"),
@@ -240,6 +247,13 @@ void buildGlobalOptimizationPassPipeline(
       .addPass(mlir::createCSEPass);
   mainPassManager.addPass(
       GlobalOptimization::createConvertStridedContractionToContractionPass());
+  // After transpose propagation (which would fold the transpose back into the
+  // contraction) and before expression hoisting / const-eval (which evaluates
+  // the transpose of the constant at compile time).
+  if (clTransposeConstantMatmulRHS) {
+    mainPassManager.addPass(
+        GlobalOptimization::createTransposeConstantMatmulRHSPass());
+  }
   // After transposes have been folded into their consumers, so an oversized
   // constant is read by the op that indexes it, and before constant
   // expressions are hoisted and evaluated into new globals.
