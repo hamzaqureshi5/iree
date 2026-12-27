@@ -28,6 +28,10 @@
 // RUN:   --iree-cuda-target=sm_120 --iree-cuda-target-features=+ptx87 %s | FileCheck %s --check-prefix=SM120
 // RUN: iree-opt --pass-pipeline='builtin.module(iree-hal-assign-target-devices{targetDevices=cuda},iree-hal-transformation-pipeline{serialize-executables=false})' \
 // RUN:   --iree-cuda-target=sm_121 --iree-cuda-target-features=+ptx88 %s | FileCheck %s --check-prefix=SM121
+// RUN: iree-opt --pass-pipeline='builtin.module(iree-hal-assign-target-devices{targetDevices=cuda},iree-hal-transformation-pipeline{serialize-executables=false})' \
+// RUN:   --iree-cuda-target=sm_75 %s | FileCheck %s --check-prefix=TURING
+// RUN: iree-opt --pass-pipeline='builtin.module(iree-hal-assign-target-devices{targetDevices=cuda},iree-hal-transformation-pipeline{serialize-executables=false})' \
+// RUN:   --iree-cuda-target=sm_70 %s | FileCheck %s --check-prefix=VOLTA
 
 // SM80: target_info = #iree_gpu.target<arch = "sm_80", features = "+ptx76",
 // SM87: target_info = #iree_gpu.target<arch = "sm_87", features = "+ptx76",
@@ -46,6 +50,14 @@
 // SM86-SAME:         subgroup_size_choices = [32], max_workgroup_sizes = [1024, 1024, 1024],
 // SM86-SAME:         max_thread_count_per_workgroup = 1024, max_workgroup_memory_bytes = 101376,
 // SM86-SAME:         max_workgroup_counts = [2147483647, 65535, 65535]>
+
+// mma.sync.m16n8k16 (f16/bf16) requires sm_80; Turing and Volta must only
+// advertise WMMA, otherwise NVPTX instruction selection fails on f16 matmuls.
+// TURING: target_info = #iree_gpu.target<arch = "sm_75"
+// TURING-SAME:         mma = [<NV_WMMA_F32_16x16x16_F16>, <NV_WMMA_F16_16x16x16_F16>],
+
+// VOLTA: target_info = #iree_gpu.target<arch = "sm_70"
+// VOLTA-SAME:         mma = [<NV_WMMA_F32_16x16x16_F16>, <NV_WMMA_F16_16x16x16_F16>],
 // RTX3090-SAME: chip = <wgp_count = 82>
 // RTX3070-SAME: chip = <wgp_count = 46>
 

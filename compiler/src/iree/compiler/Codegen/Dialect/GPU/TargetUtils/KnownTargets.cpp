@@ -1143,9 +1143,12 @@ const WgpDetails *getSM120WgpDetails() {
 }
 
 const WgpDetails *getTuringWgpDetails() {
+  // Note: mma.sync.m16n8k16 with f16 operands requires sm_80 (PTX ISA, "Warp
+  // Level Matrix Multiply-Accumulate Instructions"); on sm_75 only the m16n8k8
+  // shape exists. Advertising the k16 intrinsic here makes NVPTX instruction
+  // selection abort ("Cannot select: intrinsic llvm.nvvm.mma.m16n8k16...") for
+  // every f16 matmul, so only list the WMMA intrinsics that sm_75 supports.
   static const MMAIntrinsic mmaOps[] = {
-      MMAIntrinsic::NV_MMA_SYNC_F32_16x8x16_F16,
-      MMAIntrinsic::NV_MMA_SYNC_F16_16x8x16_F16,
       MMAIntrinsic::NV_WMMA_F32_16x16x16_F16,
       MMAIntrinsic::NV_WMMA_F16_16x16x16_F16,
   };
@@ -1166,9 +1169,8 @@ const WgpDetails *getTuringWgpDetails() {
 }
 
 const WgpDetails *getVoltaWgpDetails() {
+  // sm_70 has no m16n8k16 mma.sync (it requires sm_80); see Turing above.
   static const MMAIntrinsic mmaOps[] = {
-      MMAIntrinsic::NV_MMA_SYNC_F32_16x8x16_F16,
-      MMAIntrinsic::NV_MMA_SYNC_F16_16x8x16_F16,
       MMAIntrinsic::NV_WMMA_F32_16x16x16_F16,
       MMAIntrinsic::NV_WMMA_F16_16x16x16_F16,
   };
